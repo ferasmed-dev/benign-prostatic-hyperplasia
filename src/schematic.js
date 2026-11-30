@@ -1,50 +1,94 @@
-// Schematic: bladder (size = residual urine, wall = detrusor hypertrophy, diverticulum when decompensated),
-// prostate with a fixed peripheral zone and a growing transition zone (hollow after surgery), the prostatic
-// urethra narrowing with obstruction, α1 receptors fading under α-blockade, and both kidneys dilating when
-// chronic retention damages the upper tract.
-export function drawSchematic(box, e, pt, tr) {
-  const g = pt.g;
-  const cx = 200;
-  const rb = 44 + Math.min(26, g.rpm / 14);
-  const by = 14 + rb;
-  const comp = Math.min(1, Math.max(0, (g.ob - 0.3) / 0.6));
-  const wall = 2 + 7 * comp * (1 - 0.6 * g.dec);
-  const rz = Math.min(52, 26 * Math.cbrt(g.vol / 25));
-  const ryOut = rz * 0.6 + 18;
-  const py = by + rb + ryOut - 12;
-  const lumen = Math.max(2, 10 - 7 * Math.min(1, g.ob / 1.2));
-  const hydro = Math.min(1, Math.max(0, (g.cr - 0.95) / 0.8));
-  // kidneys either side of the bladder; the pelvis dilates with hydronephrosis
-  const kid = (x, flip) => `
-    <g transform="translate(${x} 14) scale(${flip ? -0.62 : 0.62} 0.62)">
-      <path d="M0 0 q-34 0 -34 46 q0 46 34 46 q12 0 12 -18 q-10 -8 -10 -28 q0 -20 10 -28 q0 -18 -12 -18z" fill="var(--tissue)" stroke="${hydro > 0.05 ? 'var(--hot)' : 'var(--tissue-line)'}" stroke-width="${hydro > 0.05 ? 3 : 2}"/>
-      <ellipse cx="-2" cy="46" rx="${4 + 14 * hydro}" ry="${6 + 22 * hydro}" fill="var(--cyst)" stroke="var(--tissue-line)"/>
-    </g>
-    <path d="M${x} ${14 + 0.62 * 60} C ${x} ${by}, ${x} ${by}, ${flip ? cx + rb * 0.9 : cx - rb * 0.9} ${by + 6}" fill="none" stroke="var(--tissue-line)" stroke-width="${1.5 + 3 * hydro}"/>`;
-  const dots = Array.from({ length: 8 }, (_, i) => {
-    const a = (i / 8) * 2 * Math.PI;
-    return `<circle cx="${cx + Math.cos(a) * (rz + 10)}" cy="${py + Math.sin(a) * (rz * 0.6 + 8)}" r="3.2" fill="var(--s2)" opacity="${(1 - g.alfa) * 0.9 + 0.08}"/>`;
-  }).join('');
-  const cav = g.cav > 0.05;
-  box.innerHTML = `
-<svg viewBox="0 0 700 260" role="img" aria-label="${tr('schem.aria')}">
-  ${kid(cx - 130, false)}${kid(cx + 130, true)}
-  <text x="430" y="198" style="font-size:11px" class="${hydro > 0.05 ? 'lbl-on' : ''}">${tr('schem.rinon')} · Cr ${g.cr.toFixed(2)}</text>
-  <circle cx="${cx}" cy="${by}" r="${rb}" fill="var(--cyst)" stroke="var(--tissue-line)" stroke-width="${wall}"/>
-  ${comp > 0.2 ? `<circle cx="${cx}" cy="${by}" r="${rb - wall - 3}" fill="none" stroke="var(--tissue-line)" stroke-dasharray="3 5" opacity="0.7"/>` : ''}
-  ${g.dec > 0.6 ? `<circle cx="${cx - rb - 8}" cy="${by + 10}" r="12" fill="var(--cyst)" stroke="var(--hot)" stroke-width="1.5"/>` : ''}
-  <text x="${cx}" y="${by - 4}" text-anchor="middle" style="font-size:12px;font-weight:700;fill:var(--ink)">${tr('schem.vejiga')}</text>
-  <text x="${cx}" y="${by + 12}" text-anchor="middle" style="font-size:11px">${Math.round(g.rpm)} mL</text>
-  <ellipse cx="${cx}" cy="${py}" rx="${rz + 24}" ry="${ryOut}" fill="var(--tissue)" stroke="var(--tissue-line)" stroke-width="1.5"/>
-  <ellipse cx="${cx}" cy="${py}" rx="${rz}" ry="${rz * 0.6}" fill="${cav ? 'var(--surface)' : 'var(--hot-bg)'}" stroke="var(--hot)" stroke-width="2" stroke-dasharray="${cav ? '5 4' : ''}"/>
-  ${dots}
-  <rect x="${cx - lumen / 2}" y="${by + rb - 2}" width="${lumen}" height="${Math.min(258, py + ryOut + 14) - (by + rb - 2)}" fill="var(--s1)" opacity="0.55"/>
-  <text x="${cx + rz + 34}" y="${py - 6}" style="font-size:11px" class="lbl-on">${cav ? tr('schem.cavidad') : tr('schem.transicional')} · ${Math.round(g.vol)} g</text>
-  <text x="${cx + rz + 34}" y="${py + 10}" style="font-size:11px">${tr('schem.periferica')}</text>
-  <text x="${cx - rz - 34}" y="${py + 4}" text-anchor="end" style="font-size:11px">${tr('schem.uretra')}</text>
-  ${g.alfa > 0.3 ? `<text x="${cx - rz - 34}" y="${py - 14}" text-anchor="end" style="font-size:11px;fill:var(--s1);font-weight:700">${tr('schem.alfa')}</text>` : ''}
-  ${g.ari > 0.05 ? `<text x="${cx - rz - 34}" y="${py + 22}" text-anchor="end" style="font-size:11px;fill:var(--s1);font-weight:700">${tr('schem.ari')}</text>` : ''}
-  <text x="430" y="218" style="font-size:13px;font-weight:700;fill:var(--ink)">${tr('schem.guyon')} ${Math.round(g.guyon)} · IPSS ${Math.round(g.ipss)}</text>
-  <text x="430" y="238" style="font-size:12px">Qmax ${g.qmax.toFixed(1)} mL/s · PSA ${g.psa.toFixed(1)} ng/mL</text>
+// Schematic (coronal view): both kidneys with their ureters, the bladder (size = residual urine, wall =
+// detrusor hypertrophy with trabeculation, diverticulum once it decompensates), the prostate with a fixed
+// peripheral zone and a transition zone that grows around the urethra (a hollow cavity after surgery), the
+// prostatic urethra narrowing with obstruction, α1 receptors fading under α-blockade, and the urinary stream
+// thinning as Qmax falls. Built once per entity and language, then only updated, so changes are eased.
+import { stage, set, txt, show, place, hot, clamp, esc, KIDNEY } from './kit.js';
+
+const BLADDER = 'M0 0 C -58 -4 -96 -40 -96 -96 C -96 -158 -50 -190 0 -190 C 50 -190 96 -158 96 -96 C 96 -40 58 -4 0 0 Z';
+const CX = 330, NY = 236; // bladder neck
+const KID = [[128, 112], [532, 112]];
+
+function build(e, tr) {
+  const L = (k) => esc(tr(`schem.${k}`));
+  const kidney = (i) => `<g style="transform: translate(${KID[i][0]}px, ${KID[i][1]}px) scale(${i ? 0.5 : -0.5}, 0.5)">
+      <path data-r="k${i}" d="${KIDNEY}" fill="var(--tissue)" stroke="var(--tissue-line)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      <ellipse data-r="kp${i}" cx="-26" cy="0" rx="9" ry="14" fill="var(--urine)" stroke="var(--urine-line)" vector-effect="non-scaling-stroke"/>
+    </g><path data-r="u${i}" d="" stroke="var(--tissue-line)" stroke-width="3" fill="none"/>`;
+  const alpha = Array.from({ length: 10 }, (_, i) => `<circle data-r="a${i}" cx="0" cy="0" r="3.6" fill="var(--s2)"/>`).join('');
+  return `<svg viewBox="60 0 640 420" role="img" aria-label="${L('aria')}">
+  ${kidney(0)}${kidney(1)}
+  <text data-r="kT" x="${KID[1][0]}" y="${KID[1][1] + 64}" text-anchor="middle" class="small"></text>
+  <g data-r="bladder" style="transform: translate(${CX}px, ${NY}px) scale(.7)">
+    <path data-r="div" d="M-92 -70 C -140 -80 -140 -20 -94 -36" fill="var(--urine)" stroke="var(--tissue-line)" stroke-width="2" vector-effect="non-scaling-stroke" opacity="0"/>
+    <path data-r="bWall" d="${BLADDER}" fill="var(--urine)" stroke="var(--tissue-line)" stroke-width="3" vector-effect="non-scaling-stroke"/>
+    <path data-r="trab" d="M-80 -60 q10 -14 20 0 q10 14 20 0 q10 -14 20 0 q10 14 20 0 q10 -14 20 0 q10 14 20 0 q10 -14 20 0 q10 14 20 0 M-66 -146 q11 -12 22 0 q11 12 22 0 q11 -12 22 0 q11 12 22 0 q11 -12 22 0 q11 12 22 0" fill="none" stroke="var(--tissue-line)" stroke-width="2" vector-effect="non-scaling-stroke" opacity="0"/>
+  </g>
+  <text data-r="bT" x="${CX}" y="${NY - 112}" text-anchor="middle" class="ttl">${L('vejiga')}</text>
+  <text data-r="rpm" x="${CX}" y="${NY - 92}" text-anchor="middle" class="val"></text>
+  <ellipse data-r="caps" cx="${CX}" cy="${NY + 44}" rx="70" ry="44" fill="var(--tissue)" stroke="var(--tissue-line)" stroke-width="2"/>
+  <ellipse data-r="tz" cx="${CX}" cy="${NY + 40}" rx="30" ry="20" fill="var(--hot-bg)" stroke="var(--hot)" stroke-width="2"/>
+  ${alpha}
+  <path data-r="uOut" d="M${CX} ${NY} V 400" stroke="var(--tissue-line)" stroke-width="14" stroke-linecap="round"/>
+  <path data-r="uLum" d="M${CX} ${NY} V 400" stroke="var(--urine)" stroke-width="8"/>
+  <path data-r="stream" class="flow" d="M${CX} 402 V 420" stroke="var(--urine-line)" stroke-width="6"/>
+  <path data-r="tzLead" d="" stroke="var(--axis)" fill="none"/>
+  <text data-r="tzT" x="440" y="270" class="small is-hot"></text>
+  <path data-r="pzLead" d="" stroke="var(--axis)" fill="none"/>
+  <text data-r="pzT" x="440" y="318" class="small">${L('periferica')}</text>
+  <text x="${CX - 14}" y="392" text-anchor="end" class="small">${L('uretra')}</text>
+  <text data-r="alfaT" x="214" y="262" text-anchor="end" class="small" style="fill:var(--s1);font-weight:700" opacity="0">${L('alfa')}</text>
+  <text data-r="ariT" x="214" y="282" text-anchor="end" class="small" style="fill:var(--s1);font-weight:700" opacity="0">${L('ari')}</text>
+  <g>
+    <text data-r="ipss" x="440" y="356" class="big"></text>
+    <text data-r="qmax" x="440" y="380" class="val"></text>
+    <text data-r="psa" x="440" y="400" class="val"></text>
+  </g>
 </svg>`;
+}
+
+export function drawSchematic(box, e, pt, tr) {
+  const R = stage(box, `${e.key}|${tr('schem.aria')}`, () => build(e, tr));
+  const g = pt.g;
+  // bladder
+  const comp = clamp((g.ob - 0.3) / 0.6, 0, 1);
+  const s = clamp(0.58 + g.rpm / 700, 0.58, 1.08);
+  place(R.bladder, CX, NY, s);
+  set(R.bWall, { 'stroke-width': 2 + 8 * comp * (1 - 0.6 * g.dec) });
+  show(R.trab, comp > 0.2, 0.85);
+  show(R.div, g.dec > 0.6); hot(R.div, g.dec > 0.6);
+  txt(R.rpm, `${Math.round(g.rpm)} mL`);
+  set(R.rpm, { y: NY - 95 * s + 8 });
+  set(R.bT, { y: NY - 190 * s - 10 });
+  // prostate: peripheral zone fixed, transition zone grows with volume (or is cored out after surgery)
+  const rz = Math.min(56, 24 * Math.cbrt(g.vol / 25));
+  const cy = NY + 18 + rz * 0.5;
+  set(R.caps, { cy, rx: rz + 30, ry: rz * 0.62 + 20 });
+  const cav = g.cav > 0.05;
+  set(R.tz, { cy, rx: rz, ry: rz * 0.62, fill: cav ? 'var(--surface)' : 'var(--hot-bg)', 'stroke-dasharray': cav ? '5 4' : '0' });
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * 2 * Math.PI;
+    set(R[`a${i}`], { cx: CX + Math.cos(a) * (rz + 12), cy: cy + Math.sin(a) * (rz * 0.62 + 9), opacity: (1 - g.alfa) * 0.9 + 0.08 });
+  }
+  const lumen = Math.max(2, 9 - 7 * Math.min(1, g.ob / 1.2));
+  set(R.uLum, { 'stroke-width': lumen });
+  set(R.stream, { 'stroke-width': clamp(g.qmax / 2.2, 1, 10) });
+  set(R.tzLead, { d: `M${CX + rz * 0.7} ${cy - 6} L 432 266` });
+  set(R.pzLead, { d: `M${CX + rz + 24} ${cy + 8} L 432 314` });
+  txt(R.tzT, `${cav ? tr('schem.cavidad') : tr('schem.transicional')} · ${Math.round(g.vol)} g`);
+  show(R.alfaT, g.alfa > 0.3); show(R.ariT, g.ari > 0.05);
+  set(R.alfaT, { x: CX - rz - 40, y: cy - 4 }); set(R.ariT, { x: CX - rz - 40, y: cy + 14 });
+  // kidneys: the pelvis dilates when chronic retention damages the upper tract
+  const h = clamp((g.cr - 0.95) / 0.8, 0, 1);
+  for (let i = 0; i < 2; i++) {
+    hot(R[`k${i}`], h > 0.05);
+    set(R[`kp${i}`], { rx: 9 + 12 * h, ry: 14 + 20 * h });
+    const [kx, ky] = KID[i];
+    const hx = kx + (i ? -13 : 13), bx = CX + (i ? 70 : -70) * s, by = NY - 50 * s;
+    set(R[`u${i}`], { d: `M${hx} ${ky + 6} C ${hx + (i ? -20 : 20)} ${ky + 90} ${bx + (i ? 30 : -30)} ${by - 10} ${bx} ${by}`, 'stroke-width': 3 + 4 * h, stroke: h > 0.05 ? 'var(--hot)' : 'var(--tissue-line)' });
+  }
+  txt(R.kT, `${tr('schem.rinon')} · Cr ${g.cr.toFixed(2)}`); hot(R.kT, h > 0.05);
+  txt(R.ipss, `${tr('schem.guyon')} ${Math.round(g.guyon)} · IPSS ${Math.round(g.ipss)}`);
+  txt(R.qmax, `Qmax ${g.qmax.toFixed(1)} mL/s`);
+  txt(R.psa, `PSA ${g.psa.toFixed(1)} ng/mL`);
 }
