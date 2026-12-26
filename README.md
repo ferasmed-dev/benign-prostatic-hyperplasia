@@ -152,3 +152,11 @@ Herramienta docente · no apta para uso clínico — Teaching tool · not for cl
 - Playback runs at half the previous speed so each step can be followed.
 - The evolution-over-time charts (untreated vs treated curves) were removed. A disease card built from the entity text (what happens, key parameters, what you see, treatment) takes their place.
 - The main diagram was redrawn as a detailed, persistent SVG (`src/kit.js`): it is built once per entity and then only updated, so every change eases instead of jumping.
+
+## References and drawings
+
+Circled numbers in the page open the source of a fact.
+
+- Dahm P et al. Comparative Effectiveness of Newer Medications for Lower Urinary Tract Symptoms Attributed to Benign Prostatic Hyperplasia: A Systematic Review and Meta-analysis. *Eur Urol*, 2017. https://pmc.ncbi.nlm.nih.gov/articles/PMC5337128/
+
+Drawings are original vector work; no figure was copied or traced. The model and its values did not change with the redesign.

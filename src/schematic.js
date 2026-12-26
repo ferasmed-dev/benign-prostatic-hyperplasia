@@ -3,7 +3,7 @@
 // peripheral zone and a transition zone that grows around the urethra (a hollow cavity after surgery), the
 // prostatic urethra narrowing with obstruction, α1 receptors fading under α-blockade, and the urinary stream
 // thinning as Qmax falls. Built once per entity and language, then only updated, so changes are eased.
-import { stage, set, txt, show, place, hot, clamp, esc, KIDNEY } from './kit.js';
+import { stage, set, txt, show, place, hot, clamp, esc, KIDNEY, KIDNEY_CUT } from './kit.js';
 
 const BLADDER = 'M0 0 C -58 -4 -96 -40 -96 -96 C -96 -158 -50 -190 0 -190 C 50 -190 96 -158 96 -96 C 96 -40 58 -4 0 0 Z';
 const CX = 330, NY = 236; // bladder neck
@@ -11,25 +11,25 @@ const KID = [[128, 112], [532, 112]];
 
 function build(e, tr) {
   const L = (k) => esc(tr(`schem.${k}`));
-  const kidney = (i) => `<g style="transform: translate(${KID[i][0]}px, ${KID[i][1]}px) scale(${i ? 0.5 : -0.5}, 0.5)">
-      <path data-r="k${i}" d="${KIDNEY}" fill="var(--tissue)" stroke="var(--tissue-line)" stroke-width="2" vector-effect="non-scaling-stroke"/>
-      <ellipse data-r="kp${i}" cx="-26" cy="0" rx="9" ry="14" fill="var(--urine)" stroke="var(--urine-line)" vector-effect="non-scaling-stroke"/>
-    </g><path data-r="u${i}" d="" stroke="var(--tissue-line)" stroke-width="3" fill="none"/>`;
+  const kidney = (i) => `<g filter="url(#rel)"><g style="transform: translate(${KID[i][0]}px, ${KID[i][1]}px) scale(${i ? 0.5 : -0.5}, 0.5)">
+      <path data-r="k${i}" d="${KIDNEY}" fill="url(#gKid)" stroke="#6A201C" stroke-width="2" vector-effect="non-scaling-stroke"/>${KIDNEY_CUT}
+      <ellipse data-r="kp${i}" cx="-26" cy="0" rx="9" ry="14" fill="url(#gUri)" stroke="#B98A2E" vector-effect="non-scaling-stroke"/>
+    </g></g><path data-r="u${i}" d="" stroke="#D9A08C" stroke-width="3" fill="none" filter="url(#rel)"/>`;
   const alpha = Array.from({ length: 10 }, (_, i) => `<circle data-r="a${i}" cx="0" cy="0" r="3.6" fill="var(--s2)"/>`).join('');
   return `<svg viewBox="60 0 640 420" role="img" aria-label="${L('aria')}">
   ${kidney(0)}${kidney(1)}
   <text data-r="kT" x="${KID[1][0]}" y="${KID[1][1] + 64}" text-anchor="middle" class="small"></text>
   <g data-r="bladder" style="transform: translate(${CX}px, ${NY}px) scale(.7)">
-    <path data-r="div" d="M-92 -70 C -140 -80 -140 -20 -94 -36" fill="var(--urine)" stroke="var(--tissue-line)" stroke-width="2" vector-effect="non-scaling-stroke" opacity="0"/>
-    <path data-r="bWall" d="${BLADDER}" fill="var(--urine)" stroke="var(--tissue-line)" stroke-width="3" vector-effect="non-scaling-stroke"/>
-    <path data-r="trab" d="M-80 -60 q10 -14 20 0 q10 14 20 0 q10 -14 20 0 q10 14 20 0 q10 -14 20 0 q10 14 20 0 q10 -14 20 0 q10 14 20 0 M-66 -146 q11 -12 22 0 q11 12 22 0 q11 -12 22 0 q11 12 22 0 q11 -12 22 0 q11 12 22 0" fill="none" stroke="var(--tissue-line)" stroke-width="2" vector-effect="non-scaling-stroke" opacity="0"/>
+    <path data-r="div" d="M-92 -70 C -140 -80 -140 -20 -94 -36" fill="url(#gUri)" stroke="#C4685F" stroke-width="4" vector-effect="non-scaling-stroke" opacity="0" filter="url(#rel)"/>
+    <path data-r="bWall" d="${BLADDER}" fill="url(#gUri)" stroke="#C4685F" stroke-width="3" vector-effect="non-scaling-stroke" filter="url(#relB)"/>
+    <path data-r="trab" d="M-80 -60 q10 -14 20 0 q10 14 20 0 q10 -14 20 0 q10 14 20 0 q10 -14 20 0 q10 14 20 0 q10 -14 20 0 q10 14 20 0 M-66 -146 q11 -12 22 0 q11 12 22 0 q11 -12 22 0 q11 12 22 0 q11 -12 22 0 q11 12 22 0" fill="none" stroke="#A8524A" stroke-width="2.4" vector-effect="non-scaling-stroke" opacity="0"/>
   </g>
   <text data-r="bT" x="${CX}" y="${NY - 112}" text-anchor="middle" class="ttl">${L('vejiga')}</text>
-  <text data-r="rpm" x="${CX}" y="${NY - 92}" text-anchor="middle" class="val"></text>
-  <ellipse data-r="caps" cx="${CX}" cy="${NY + 44}" rx="70" ry="44" fill="var(--tissue)" stroke="var(--tissue-line)" stroke-width="2"/>
-  <ellipse data-r="tz" cx="${CX}" cy="${NY + 40}" rx="30" ry="20" fill="var(--hot-bg)" stroke="var(--hot)" stroke-width="2"/>
+  <text data-r="rpm" x="${CX}" y="${NY - 92}" text-anchor="middle" class="val" style="fill:#2A1E06"></text>
+  <ellipse data-r="caps" cx="${CX}" cy="${NY + 44}" rx="70" ry="44" fill="url(#gGld)" stroke="#8C4A42" stroke-width="2" filter="url(#relB)"/>
+  <ellipse data-r="tz" cx="${CX}" cy="${NY + 40}" rx="30" ry="20" fill="url(#gAde)" stroke="#8A4A22" stroke-width="2" filter="url(#rel)"/>
   ${alpha}
-  <path data-r="uOut" d="M${CX} ${NY} V 400" stroke="var(--tissue-line)" stroke-width="14" stroke-linecap="round"/>
+  <path data-r="uOut" d="M${CX} ${NY} V 400" stroke="#C4685F" stroke-width="14" stroke-linecap="round" filter="url(#rel)"/>
   <path data-r="uLum" d="M${CX} ${NY} V 400" stroke="var(--urine)" stroke-width="8"/>
   <path data-r="stream" class="flow" d="M${CX} 402 V 420" stroke="var(--urine-line)" stroke-width="6"/>
   <path data-r="tzLead" d="" stroke="var(--axis)" fill="none"/>
@@ -65,7 +65,7 @@ export function drawSchematic(box, e, pt, tr) {
   const cy = NY + 18 + rz * 0.5;
   set(R.caps, { cy, rx: rz + 30, ry: rz * 0.62 + 20 });
   const cav = g.cav > 0.05;
-  set(R.tz, { cy, rx: rz, ry: rz * 0.62, fill: cav ? 'var(--surface)' : 'var(--hot-bg)', 'stroke-dasharray': cav ? '5 4' : '0' });
+  set(R.tz, { cy, rx: rz, ry: rz * 0.62, fill: cav ? 'var(--surface)' : 'url(#gAde)', 'stroke-dasharray': cav ? '5 4' : '0' });
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * 2 * Math.PI;
     set(R[`a${i}`], { cx: CX + Math.cos(a) * (rz + 12), cy: cy + Math.sin(a) * (rz * 0.62 + 9), opacity: (1 - g.alfa) * 0.9 + 0.08 });
@@ -85,7 +85,7 @@ export function drawSchematic(box, e, pt, tr) {
     set(R[`kp${i}`], { rx: 9 + 12 * h, ry: 14 + 20 * h });
     const [kx, ky] = KID[i];
     const hx = kx + (i ? -13 : 13), bx = CX + (i ? 70 : -70) * s, by = NY - 50 * s;
-    set(R[`u${i}`], { d: `M${hx} ${ky + 6} C ${hx + (i ? -20 : 20)} ${ky + 90} ${bx + (i ? 30 : -30)} ${by - 10} ${bx} ${by}`, 'stroke-width': 3 + 4 * h, stroke: h > 0.05 ? 'var(--hot)' : 'var(--tissue-line)' });
+    set(R[`u${i}`], { d: `M${hx} ${ky + 6} C ${hx + (i ? -20 : 20)} ${ky + 90} ${bx + (i ? 30 : -30)} ${by - 10} ${bx} ${by}`, 'stroke-width': 3 + 4 * h, stroke: h > 0.05 ? 'var(--hot)' : '#D9A08C' });
   }
   txt(R.kT, `${tr('schem.rinon')} · Cr ${g.cr.toFixed(2)}`); hot(R.kT, h > 0.05);
   txt(R.ipss, `${tr('schem.guyon')} ${Math.round(g.guyon)} · IPSS ${Math.round(g.ipss)}`);
