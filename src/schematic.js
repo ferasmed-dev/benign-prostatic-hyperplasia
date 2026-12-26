@@ -11,9 +11,9 @@ const KID = [[128, 112], [532, 112]];
 
 function build(e, tr) {
   const L = (k) => esc(tr(`schem.${k}`));
-  const kidney = (i) => `<g filter="url(#rel)"><g style="transform: translate(${KID[i][0]}px, ${KID[i][1]}px) scale(${i ? 0.5 : -0.5}, 0.5)">
+  const kidney = (i) => `<g><g style="transform: translate(${KID[i][0]}px, ${KID[i][1]}px) scale(${i ? 0.5 : -0.5}, 0.5)">
       <path data-r="k${i}" d="${KIDNEY}" fill="url(#gKid)" stroke="#6A201C" stroke-width="2" vector-effect="non-scaling-stroke"/>${KIDNEY_CUT}
-      <ellipse data-r="kp${i}" cx="-26" cy="0" rx="9" ry="14" fill="url(#gUri)" stroke="#B98A2E" vector-effect="non-scaling-stroke"/>
+      <ellipse data-r="kp${i}" cx="-12" cy="16" rx="9" ry="14" opacity="0" fill="url(#gUri)" stroke="#B98A2E" vector-effect="non-scaling-stroke"/>
     </g></g><path data-r="u${i}" d="" stroke="#D9A08C" stroke-width="3" fill="none" filter="url(#rel)"/>`;
   const alpha = Array.from({ length: 10 }, (_, i) => `<circle data-r="a${i}" cx="0" cy="0" r="3.6" fill="var(--s2)"/>`).join('');
   return `<svg viewBox="60 0 640 420" role="img" aria-label="${L('aria')}">
@@ -82,10 +82,10 @@ export function drawSchematic(box, e, pt, tr) {
   const h = clamp((g.cr - 0.95) / 0.8, 0, 1);
   for (let i = 0; i < 2; i++) {
     hot(R[`k${i}`], h > 0.05);
-    set(R[`kp${i}`], { rx: 9 + 12 * h, ry: 14 + 20 * h });
+    set(R[`kp${i}`], { rx: 9 + 12 * h, ry: 14 + 20 * h, opacity: clamp(h * 6, 0, 0.92) });
     const [kx, ky] = KID[i];
     const hx = kx + (i ? -13 : 13), bx = CX + (i ? 70 : -70) * s, by = NY - 50 * s;
-    set(R[`u${i}`], { d: `M${hx} ${ky + 6} C ${hx + (i ? -20 : 20)} ${ky + 90} ${bx + (i ? 30 : -30)} ${by - 10} ${bx} ${by}`, 'stroke-width': 3 + 4 * h, stroke: h > 0.05 ? 'var(--hot)' : '#D9A08C' });
+    set(R[`u${i}`], { d: `M${hx} ${ky + 20} C ${hx + (i ? -20 : 20)} ${ky + 90} ${bx + (i ? 30 : -30)} ${by - 10} ${bx} ${by}`, 'stroke-width': 3 + 4 * h, stroke: h > 0.05 ? 'var(--hot)' : '#D9A08C' });
   }
   txt(R.kT, `${tr('schem.rinon')} · Cr ${g.cr.toFixed(2)}`); hot(R.kT, h > 0.05);
   txt(R.ipss, `${tr('schem.guyon')} ${Math.round(g.guyon)} · IPSS ${Math.round(g.ipss)}`);
